@@ -129,14 +129,19 @@ case "$sub" in
       ks_git add -- "$f" 2>/dev/null || true
     done
 
+    # Bind the approval to this exact diff (#3): execute refuses if it changes
+    diff_hash="$(ks_approval_diff_hash "${files[@]}")"
+
     context="$(jq -nc \
       --arg msg "$msg" \
       --argjson files "$(printf '%s\n' "${files[@]}" | jq -R . | jq -sc .)" \
       --arg summary "Commit em main com ${#files[@]} arquivo(s)" \
-      '{message: $msg, files: $files, summary: $summary}')"
+      --arg diff_hash "$diff_hash" \
+      '{message: $msg, files: $files, summary: $summary, diff_hash: $diff_hash}')"
 
-    # Card v2 com 6 blocos
+    # Card v2 com 6 blocos (+ short diff hash in the evidence block)
     card="$(ks_approval_build_commit_card "$msg" "$why_override" "${files[@]}")"
+    card="$(echo "$card" | jq -c --arg h "$diff_hash" '.evidence.diff_hash = $h')"
 
     ks_canonical_request_and_run "canonical commit" "$context" "$card"
     ;;
@@ -279,6 +284,22 @@ case "$sub" in
             ks_git rm -f --cached --quiet -- "$f" 2>/dev/null || true
           fi
         done
+
+        # Refuse if the staged diff is not the one the approver saw (#3).
+        # An approval recorded without a hash fails closed as well.
+        expected_hash="$(echo "$context" | jq -r '.diff_hash // empty')"
+        mapfile -t hash_files < <(echo "$context" | jq -r '.files[]')
+        actual_hash="$(ks_approval_diff_hash "${hash_files[@]}")"
+        if [[ -z "$expected_hash" || "$actual_hash" != "$expected_hash" ]]; then
+          ks_event_append "canonical_approval_stale" "$(jq -nc \
+            --arg id "$approval_id" --arg e "$expected_hash" --arg a "$actual_hash" \
+            '{approval_id: $id, reason: "stale_approval", expected_diff_hash: $e, actual_diff_hash: $a}')"
+          ks_approval_edit_card_status "$approval_id" "⚠️ DESATUALIZADO - o diff mudou depois do card; nada foi commitado. Peca uma nova aprovacao." || true
+          expected_short="${expected_hash:0:12}"
+          echo "BLOCKED: stale_approval - o diff de ${approval_id:0:8} mudou desde o pedido (aprovado: ${expected_short:-nenhum}, atual: ${actual_hash:0:12}). Nada foi commitado; peca uma nova aprovacao com canonical commit." >&2
+          exit 3
+        fi
+
         if ks_git commit -m "$msg" --quiet; then
           new_sha="$(ks_git_head_sha)"
           ks_event_append "canonical_committed" "$(jq -nc --arg id "$approval_id" --arg s "$new_sha" '{approval_id: $id, sha: $s}')"

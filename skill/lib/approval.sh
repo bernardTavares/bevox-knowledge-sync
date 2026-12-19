@@ -271,6 +271,17 @@ ks_approval_diffstat() {
   fi
 }
 
+# Hash of the exact staged diff of the listed files (#3). The commit
+# request stores it and the card shows its short form; `canonical execute`
+# recomputes it after staging and refuses (`stale_approval`) on mismatch,
+# so a commit only ever contains the content the approver saw.
+# Args: $@ = files (relative to the clone)
+# Echo: sha256 hex (64 chars)
+ks_approval_diff_hash() {
+  ks_git diff --cached --binary --full-index --no-color --no-ext-diff -- "$@" 2>/dev/null \
+    | sha256sum | cut -d' ' -f1
+}
+
 # Gera preview do diff (staged) de 1 arquivo, limitado a N linhas
 # Args: $1 = file, $2 = max_lines (default 20)
 # Echo: preview + indicador de truncate (stdout)

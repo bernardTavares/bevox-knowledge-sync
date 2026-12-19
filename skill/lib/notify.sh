@@ -256,15 +256,19 @@ Tipo: $type"
   local evidence_block=""
   case "$action" in
     "canonical commit")
-      local commit_msg diffstat preview preview_file truncated
+      local commit_msg diffstat preview preview_file truncated diff_hash
       commit_msg="$(echo "$card_json" | jq -r '.evidence.commit_message // "-"')"
       diffstat="$(echo "$card_json" | jq -r '.evidence.diffstat // "-"')"
       preview="$(echo "$card_json" | jq -r '.evidence.diff_preview // ""')"
       preview_file="$(echo "$card_json" | jq -r '.evidence.diff_preview_file // ""')"
       truncated="$(echo "$card_json" | jq -r '.evidence.diff_preview_truncated // false')"
+      diff_hash="$(echo "$card_json" | jq -r '.evidence.diff_hash // ""')"
 
-      evidence_block="Commit msg: $commit_msg
-Diffstat:
+      evidence_block="Commit msg: $commit_msg"
+      if [[ -n "$diff_hash" ]]; then
+        evidence_block+=$'\n'"Diff hash: ${diff_hash:0:12}"
+      fi
+      evidence_block+=$'\n'"Diffstat:
 $(echo "$diffstat" | sed 's/^/  /')"
       if [[ -n "$preview" && "$preview" != "null" ]]; then
         evidence_block+=$'\n'"Preview (${preview_file}):
