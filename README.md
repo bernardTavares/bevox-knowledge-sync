@@ -28,7 +28,7 @@ Agents forget, contradict each other and drift from decisions. The rule, recorde
 |---|---|
 | **Watcher** | Read-only checks: fetch, ahead/behind, dirty tree, a merge or rebase in progress, stale drafts, conflict risk. It computes `health.overall` (`ok` / `degraded` / `critical`) from 11 issue codes and writes `state.json` atomically. It keeps `state.previous.json` for diffing and an append-only `events.jsonl`. |
 | **Actions** | `pull-ff` is the **only** way to pull. Draft commit and push are automatic. Canonical commit, push and marker creation need approval. Destructive operations (`reset --hard`, force push, merge, rebase) are **not in the catalogue at all**. |
-| **Approval engine** (`lib/approval.sh`) | Approval requests get a UUID and a TTL, and each can be used once. You can refer to one as `last`, by an 8-character prefix or by the full UUID. Failures come back as explicit codes: `not_found`, `ambiguous`, `expired`, `executed`, `rejected`. Each request is shown as a six-block approval card. |
+| **Approval engine** (`lib/approval.sh`) | Approval requests get a UUID and a TTL, and each can be used once. You can refer to one as `last`, by an 8-character prefix or by the full UUID. Failures come back as explicit codes: `not_found`, `ambiguous`, `expired`, `executed`, `rejected`. Each request is shown as a six-block approval card. A commit approval is bound to a hash of the staged diff (its short form is on the card): if a listed file changes before `execute`, it refuses with `stale_approval` and nothing is committed. |
 | **Snapshots** | Git bundles taken hourly, before every canonical change, or by hand. They come with an index, a daily verify and a restore. |
 | **Notifications** | Telegram messages with severity levels, deduplication, quiet hours and persistence. |
 
@@ -57,8 +57,9 @@ The source (this repo) is kept apart from the runtime (`~/.openclaw/skills/knowl
 # Plugins (Node 22+), 113 tests
 for p in clarification-commands knowledge-commands unblock-commands; do (cd plugins/$p && npm test); done
 
-# Skill parser
+# Skill: --files parser and stale-approval check
 bash skill/tests/canonical-files-parser.sh
+bash skill/tests/canonical-stale-approval.sh
 ```
 
 To run it for real you need an OpenClaw gateway, a Telegram bot, and a knowledge repo cloned at `$KS_CLONE_PATH` (default `~/bevox-knowledge`). Set `KS_NOTIFY_TARGET` to your Telegram chat ID, and `OPENCLAW_GATEWAY_OPERATOR_IDS` to the IDs allowed to approve.
