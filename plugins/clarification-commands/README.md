@@ -1,29 +1,29 @@
 # clarification-commands (OpenClaw plugin)
 
-Telegram slash commands para o clarification-agent (E10 Operational Loop
-Hardening wave-3). Registra 5 comandos `/clr_*` via SDK OpenClaw e invoca
-`~/.openclaw/clarification-agent/cli.sh` via `execFile`, bypassando LLM.
+Telegram slash commands for the clarification-agent (E10 Operational Loop
+Hardening wave-3). Registers 5 `/clr_*` commands through the OpenClaw SDK and invokes
+`~/.openclaw/clarification-agent/cli.sh` via `execFile`, bypassing the LLM.
 
-## Comandos
+## Commands
 
-- `/clr_pending` — lista escalations abertas.
-- `/clr_show <task-id | clarification-id>` — mostra question + answer.
-- `/clr_override <task-id> <texto>` — aplica override + unblock.
-- `/clr_reject <task-id> <categoria>: <motivo>` — rejeita a task.
-- `/clr_redraft <task-id>` — re-invoca drafter local-first.
+- `/clr_pending` — lists open escalations.
+- `/clr_show <task-id | clarification-id>` — shows the question + answer.
+- `/clr_override <task-id> <texto>` — applies an override + unblock.
+- `/clr_reject <task-id> <categoria>: <motivo>` — rejects the task.
+- `/clr_redraft <task-id>` — re-invokes the local-first drafter.
 
 ## Auth
 
-`requireAuth: true` declarativo. Gateway valida contra
-`elevated.allowFrom.telegram` em `openclaw.json`.
+Declarative `requireAuth: true`. The gateway validates it against
+`elevated.allowFrom.telegram` in `openclaw.json`.
 
-## Instalação (deploy local)
+## Installation (local deploy)
 
-Plugin é consumido via `path` no `openclaw.json` (mesmo pattern do
-`knowledge-sync-commands`). Fluxo:
+The plugin is loaded via `path` in `openclaw.json` (same pattern as
+`knowledge-sync-commands`). Flow:
 
-1. Comitar fonte em `bernardTavares/bevox-knowledge-sync` (`plugins/clarification-commands/`).
-2. Em `~/.openclaw/openclaw.json` adicionar:
+1. Commit the source to `bernardTavares/bevox-knowledge-sync` (`plugins/clarification-commands/`).
+2. In `~/.openclaw/openclaw.json`, add:
 
     "plugins": {
       "allow": ["knowledge-sync-commands", "clarification-commands", ...],
@@ -41,22 +41,22 @@ Plugin é consumido via `path` no `openclaw.json` (mesmo pattern do
       }
     }
 
-3. Copiar (ou symlink) a pasta pro `installPath`.
-4. Gateway reload.
+3. Copy (or symlink) the folder to the `installPath`.
+4. Reload the gateway.
 
 ## Tests
 
     node --test tests/
 
-37 unit tests (parse + format + exec + commands). Zero npm install runtime.
+37 unit tests (parse + format + exec + commands). Zero runtime npm install.
 
 ## Rollback
 
-- Desabilitar: `openclaw.json` → `plugins.entries.clarification-commands.enabled: false` + gateway reload.
-- Desinstalar: remover `plugins.installs.clarification-commands` + `rm -rf ~/.openclaw/extensions/clarification-commands`.
-- CLI direto continua funcionando: `vox clarification override T-XXX --answer "..." --commit`.
+- Disable: `openclaw.json` → `plugins.entries.clarification-commands.enabled: false` + gateway reload.
+- Uninstall: remove `plugins.installs.clarification-commands` + `rm -rf ~/.openclaw/extensions/clarification-commands`.
+- The CLI keeps working directly: `vox clarification override T-XXX --answer "..." --commit`.
 
 ## Source
 
-Mirror de `~/code/knowledge-sync/plugins/clarification-commands/`. Spec canônica
-em `bevox-knowledge/35_specs/2026-04-21-e10-telegram-reply-handler.md`.
+Mirror of `~/code/knowledge-sync/plugins/clarification-commands/`. Canonical spec
+in `bevox-knowledge/35_specs/2026-04-21-e10-telegram-reply-handler.md`.
